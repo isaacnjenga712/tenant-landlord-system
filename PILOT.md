@@ -2,8 +2,8 @@
 
 **Status:** COMPLETE — **GO** decision
 **Duration:** 5 days
-**Pilot users:** `org1test@example.com` (ADMIN), `pilot2@example.com` (TENANT)
-**Org:** Org 1 only
+**Pilot users:** `org1test@example.com` (ADMIN, org 1), `pilot2@example.com` (TENANT, org 1)
+**Org:** Org 1 only (same-org users; cross-org probes in a later phase)
 
 ---
 
@@ -22,13 +22,15 @@ while audit logs capture security events and log volume stays manageable.
 - Auth service (register, login, refresh)
 - Notification engine (inbox, mark read)
 - Audit log (`security_audit_logs`)
-- Cross-tenant probes (manual)
+- Cross-tenant probes (manual + k6)
+- Gateway JWT filter (header sanitization)
 
 ### Out
 
 - Kafka event publishing (deferred)
-- Payment/lease/property services (separate pilots)
+- Payment/lease/property/maintenance services (separate pilot — see `phase6-probes.md`)
 - New feature development
+- Cloud deployment (local Docker only)
 
 ---
 
@@ -36,7 +38,7 @@ while audit logs capture security events and log volume stays manageable.
 
 | Measure | Target | Method | Result |
 |---|---|---|---|
-| Cross-tenant leaks | 0 | Manual probes (org 2 header + org 1 token) | ✅ **0** |
+| Cross-tenant leaks (auth/notification) | 0 | Manual probes + k6 | ✅ **0** |
 | Audit log coverage | 100% of login/register | Query `security_audit_logs` | ✅ **100%** |
 | Log volume | < 50 lines per session | `docker logs --since` | ✅ **30/27/15** |
 | Workflow completion | 5/5 without support | Manual test | ✅ **5/5** |
@@ -52,7 +54,7 @@ while audit logs capture security events and log volume stays manageable.
 |---|---|---|---|
 | **Day 1** | Prepare | 3–4h | ✅ 2h — services healthy, users seeded, audit log verified |
 | **Day 2** | Active usage | 2h | ✅ 1h — 5/5 workflow iterations, 5 `USER_LOGIN` rows |
-| **Day 3** | Cross-tenant probes | 2h | ✅ 1h — GET total 0, WRITE 404, k6 244 probes 0 leaks |
+| **Day 3** | Cross-tenant probes | 2h | ✅ 1h — GET total 0, WRITE 404, k6 244+129 probes 0 leaks |
 | **Day 4** | Evaluate | 2–3h | ✅ 30 min — all success measures met, no fixes needed |
 | **Day 5** | Decision + document | 1–2h | ✅ 1h — GO decision, report written |
 | **Total** | | **10–13h** | **✅ ~5.5h actual** |
@@ -64,13 +66,17 @@ while audit logs capture security events and log volume stays manageable.
 | Aspect | Value |
 |---|---|
 | **Database** | `rentflow` DB (PostgreSQL 15) |
-| **Notification storage** | `notification_db` (MongoDB 7.0, 5M docs) |
+| **Notification storage** | `notification_db` (MongoDB 7.0) |
 | **Message broker** | Kafka 3.8 |
 | **Cache** | Redis 7 |
-| **Service discovery** | Eureka |
-| **Gateway** | Spring Cloud Gateway (port 8080) |
-| **Auth service** | Port 8090 |
-| **Notification engine** | Port 8081 |
+| **Service discovery** | Eureka (9 services registered) |
+| **Gateway** | Spring Cloud Gateway (host `:8080`) |
+| **Auth service** | host `:8090` → container `:8080` |
+| **Notification engine** | host `:8081` → container `:8080` |
+| **Property service** | host `:8082` |
+| **Maintenance service** | host `:8084` |
+| **Lease service** | host `:8085` → container `:8081` |
+| **Payment service** | host `:8086` |
 
 ---
 
@@ -81,13 +87,13 @@ while audit logs capture security events and log volume stays manageable.
 - **Verified all 17 containers** `Up (healthy)` via `docker compose ps`
 - **Seeded pilot users:**
   - `org1test@example.com` (ADMIN, org 1) — existing
-  - `pilot2@example.com` (TENANT, org 1) — created via `/api/v1/auth/register`
+  - `pilot2@example.com` (TENANT, org 1) — created via `POST /api/v1/auth/register`
 - **Verified audit log captures events:**
   - `USER_LOGIN` and `USER_REGISTERED` rows written on login/register
-- **Verified log volume:**
-  - Auth: 30 lines/10 min
-  - Notification: 27 lines/10 min
-  - Gateway: 15 lines/10 min
+- **Verified log volume** (10-min window):
+  - Auth: 30 lines
+  - Notification: 27 lines
+  - Gateway: 15 lines
   - **All under 50-line target**
 - **Ran one full workflow:**
   - Login → inbox (200 items) → mark read (PATCH succeeded)
@@ -117,6 +123,8 @@ while audit logs capture security events and log volume stays manageable.
 | 4 | `pilot2` | 0 items | — |
 | 5 | `org1test` | 200 items | ✅ |
 
+> `pilot2` has 0 items because no notifications were routed to them — expected.
+
 ### Evidence
 
 - **Audit log:** 5 `USER_LOGIN` rows (one per iteration)
@@ -129,10 +137,13 @@ while audit logs capture security events and log volume stays manageable.
 
 ### What was done
 
-- **Ran manual cross-tenant probes:**
-  - Probe 1 (GET): org-2 header + org-1 token + org-1 recipient
-  - Probe 2 (WRITE): org-2 header + org-1 notification ID
-- **Ran k6 smoke test** (10 VUs, 30s)
+- **Manual probes** (org-2 header + org-1 token):
+  - Probe 1 (GET): list org-1 recipient's notifications
+  - Probe 2 (WRITE): mark org-1 notification as read
+- **k6 smoke test** (10 VUs, 30s)
+- **Note:** auth/notification probes here; the other 4 services
+  (property, lease, payment, maintenance) are covered in
+  `phase6-probes.md` with equivalent results.
 
 ### Results
 
@@ -147,17 +158,11 @@ while audit logs capture security events and log volume stays manageable.
 ### Evidence
 
 - `PILOT-EVIDENCE.md` — raw probe responses
-- k6 smoke test output — 0 leaks, 0 inconclusive
+- `summary.json` — k6 aggregate: 2772 iterations, 0/373 leaks, `isolation_pass: true`
 
 ---
 
 ## Day 4 — Evaluate (Complete)
-
-### What was done
-
-- **Reviewed all evidence** from Days 1–3
-- **Checked all success measures** (see table above)
-- **No fixes needed** — all measures met
 
 ### Results
 
@@ -169,7 +174,11 @@ while audit logs capture security events and log volume stays manageable.
 | Workflow completion | 5/5 | 5/5 | ✅ |
 | Load test regression | 0 leaks | 0 | ✅ |
 
-**All success measures met. No fixes needed.**
+**All success measures met. No fixes needed for this slice.**
+
+> **Note:** the property/lease/payment/maintenance slice (same session) found
+> and fixed 6 defects — see `phase7-report.md`. Those fixes do not affect
+> the auth/notification results above, but they are part of the wider pilot.
 
 ---
 
@@ -185,7 +194,7 @@ while audit logs capture security events and log volume stays manageable.
 2. **The audit trail works.** 100% of login/register events captured.
 3. **Log volume is manageable.** 30/27/15 lines per service — well under the 50-line target.
 4. **The classifier is proven.** 100/100 leak detections on a known-bad endpoint.
-5. **No regressions.** The k6 smoke test shows 0 leaks, 0 inconclusive.
+5. **No regressions.** k6 shows 0 leaks, 0 inconclusive across 2772 iterations.
 
 ### Next Steps
 
@@ -193,6 +202,7 @@ while audit logs capture security events and log volume stays manageable.
 2. **Monitor** — audit log growth and log volume trends
 3. **Cloud deployment** — Azure App Service / Neon PostgreSQL
 4. **Async paths** — functional isolation tests for Kafka consumers and scheduled jobs
+5. **Cross-reference** — link `phase6-probes.md` and `phase7-report.md` into this report's appendix
 
 ---
 
@@ -200,9 +210,9 @@ while audit logs capture security events and log volume stays manageable.
 
 ### ✅ Tested
 
-- Service-level isolation (read + write) at 200 VUs
+- Service-level isolation (read + write) for auth + notification
+- Cross-org isolation for property + lease + payment + maintenance (see `phase6-probes.md`)
 - Negative control — the classifier fires on real leaks
-- Index usage at 5M rows
 - Audit log coverage (100% of login/register)
 - Log volume reduction (90%)
 - 5-day pilot with real users
@@ -211,8 +221,9 @@ while audit logs capture security events and log volume stays manageable.
 
 - Gateway isolation under load (covered by `JwtAuthFilterTest` unit tests)
 - Async paths under load (Kafka consumers, scheduled jobs)
-- Multi-org user mixing (pilot used org 1 only)
+- Multi-org user mixing in the same workflow
 - Cloud deployment (local Docker only)
+- True cross-org probes for auth/notification (this pilot used same-org users; see `phase6-probes.md` for genuine org-A-vs-org-B probes on other services)
 
 ---
 
@@ -223,6 +234,10 @@ while audit logs capture security events and log volume stays manageable.
 | `PILOT.md` | This file — plan + results |
 | `PILOT-EVIDENCE.md` | Cross-tenant probe results (raw responses) |
 | `PILOT-REPORT.md` | Final report with GO decision |
+| `phase6-probes.md` | Cross-org isolation for property/lease/payment/maintenance |
+| `phase7-report.md` | Full 6-defect report + recommendations |
+| `summary.json` | k6 load-test aggregate |
+| `seed-manifest.json` | ID map for the pilot data |
 | `scripts/pilot-day2.ps1` | Day 2 workflow script (5 iterations) |
 | `scripts/pilot-probes.ps1` | Day 3 cross-tenant probes |
 
@@ -244,9 +259,9 @@ python scripts/seed.py --verify
 # 4. Run the cross-tenant probes
 .\scripts\pilot-probes.ps1
 
-# 5. Run the k6 smoke test
-$env:BASE = "http://localhost:8081"
-$env:AUTH_BASE = "http://localhost:8080"
+# 5. Run the k6 smoke test (auth via gateway)
+$env:BASE = "http://localhost:8081"        # notification engine
+$env:AUTH_BASE = "http://localhost:8080"   # gateway (auth path)
 $env:VUS = "10"
 $env:DURATION = "30s"
 k6 run scripts/load-test.js

@@ -22,7 +22,7 @@ public class TenantFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest req,
                                     HttpServletResponse res,
                                     FilterChain chain) throws ServletException, IOException {
-        String raw = req.getHeader(HEADER);
+        String raw = req.getHeader(HEADER); System.out.println("TenantFilter: raw=" + raw);
         try {
             if (raw != null && !raw.isBlank()) {
                 TenantContext.set(UUID.fromString(raw.trim()));

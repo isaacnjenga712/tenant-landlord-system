@@ -1,0 +1,118 @@
+﻿{
+    "orgId":  "00000000-0000-0000-0000-000000000001",
+    "userId":  "c1d57dfa-d957-4e8e-985c-8a32df6e0e25",
+    "properties":  {
+                       "value":  [
+                                     {
+                                         "id":  "599a805c-1604-4a1f-8ffe-f951e756f6db",
+                                         "name":  "Pilot Property",
+                                         "propertyId":  "901e6e0f-910e-4a5a-b6b1-ea0041d549a4"
+                                     },
+                                     {
+                                         "id":  "2d51a257-b526-476e-98df-4cf6dbed94b4",
+                                         "name":  "Kilimani Heights",
+                                         "propertyId":  "2dc6097c-cbfd-4f98-aeaf-93a871e8ce15"
+                                     },
+                                     {
+                                         "id":  "8db05451-681f-4474-9308-5fa05cba1e08",
+                                         "name":  "Westlands Court",
+                                         "propertyId":  "4b1c9186-775d-42a4-a7ef-e9e34c46fd45"
+                                     },
+                                     {
+                                         "id":  "a9a28cbd-19b2-4549-9b77-8c49ac5c9698",
+                                         "name":  "Kilimani Heights",
+                                         "propertyId":  "ba94adf2-0d0c-4e3a-b1cf-eff4705116b2"
+                                     },
+                                     {
+                                         "id":  "cdb2cba4-59fd-45d8-9202-085aa12e7872",
+                                         "name":  "Westlands Court",
+                                         "propertyId":  "5ddd2190-6077-4809-9737-7dc1b9f9bac9"
+                                     }
+                                 ],
+                       "Count":  5
+                   },
+    "units":  {
+                  "value":  [
+                                {
+                                    "id":  "f9b654dc-4929-4e05-abf9-b8d4250bfc1f",
+                                    "unitNumber":  "A-101",
+                                    "propertyId":  "599a805c-1604-4a1f-8ffe-f951e756f6db",
+                                    "status":  "AVAILABLE",
+                                    "monthlyRent":  45000.00
+                                },
+                                {
+                                    "id":  "1d0f4218-93ef-4f3f-8338-61c4f06d234f",
+                                    "unitNumber":  "B-201",
+                                    "propertyId":  "2d51a257-b526-476e-98df-4cf6dbed94b4",
+                                    "status":  "AVAILABLE",
+                                    "monthlyRent":  35000.00
+                                },
+                                {
+                                    "id":  "ba082bce-c079-4454-9040-993786ca1243",
+                                    "unitNumber":  "B-202",
+                                    "propertyId":  "2d51a257-b526-476e-98df-4cf6dbed94b4",
+                                    "status":  "AVAILABLE",
+                                    "monthlyRent":  55000.00
+                                },
+                                {
+                                    "id":  "4fb517a5-01af-4192-afdf-6ab12b1581a8",
+                                    "unitNumber":  "C-301",
+                                    "propertyId":  "8db05451-681f-4474-9308-5fa05cba1e08",
+                                    "status":  "AVAILABLE",
+                                    "monthlyRent":  50000.00
+                                },
+                                {
+                                    "id":  "5fb6379c-a992-4460-974b-c5928c010289",
+                                    "unitNumber":  "C-302",
+                                    "propertyId":  "8db05451-681f-4474-9308-5fa05cba1e08",
+                                    "status":  "AVAILABLE",
+                                    "monthlyRent":  70000.00
+                                },
+                                {
+                                    "id":  "278c8698-6eaf-4c31-b915-e87d8a87da1a",
+                                    "unitNumber":  "A-102",
+                                    "propertyId":  "599a805c-1604-4a1f-8ffe-f951e756f6db",
+                                    "status":  "AVAILABLE",
+                                    "monthlyRent":  60000.00
+                                }
+                            ],
+                  "Count":  6
+              },
+    "leases":  [
+                   {
+                       "id":  "54c0df74-9d6d-4cd6-b498-7b8fe4595635",
+                       "propertyId":  "599a805c-1604-4a1f-8ffe-f951e756f6db",
+                       "tenantId":  "f1f165d5-3962-48ff-b06c-620d37d27896",
+                       "landlordId":  "c1d57dfa-d957-4e8e-985c-8a32df6e0e25",
+                       "status":  "ACTIVE"
+                   }
+               ],
+    "invoices":  [
+                     {
+                         "id":  "5dd465f1-f827-4b7e-a357-0515dd1cada2",
+                         "leaseId":  "54c0df74-9d6d-4cd6-b498-7b8fe4595635",
+                         "number":  "INV-2026-12-001-A",
+                         "status":  "paid",
+                         "totalAmount":  45000
+                     }
+                 ],
+    "payments":  [
+                     {
+                         "id":  "5d351cd4-be91-4397-984f-00c7a7a9e8fc",
+                         "invoiceId":  "5dd465f1-f827-4b7e-a357-0515dd1cada2",
+                         "tenantId":  "f1f165d5-3962-48ff-b06c-620d37d27896",
+                         "amount":  45000,
+                         "method":  "digital_wallet",
+                         "status":  "success"
+                     }
+                 ],
+    "tickets":  [
+                    {
+                        "id":  "c12aced6-6bf6-4bb4-a36d-f190ea19bf53",
+                        "orgId":  "00000000-0000-0000-0000-000000000001",
+                        "unitId":  "f9b654dc-4929-4e05-abf9-b8d4250bfc1f",
+                        "tenantId":  "f1f165d5-3962-48ff-b06c-620d37d27896",
+                        "status":  "RESOLVED"
+                    }
+                ]
+}

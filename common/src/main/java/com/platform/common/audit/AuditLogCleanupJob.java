@@ -2,6 +2,7 @@ package com.platform.common.audit;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,20 +16,29 @@ import java.util.UUID;
 @Slf4j
 public class AuditLogCleanupJob {
 
-    private final AuditLogRepository auditLogRepository;
+    private final ObjectProvider<AuditLogRepository> auditLogRepositoryProvider;
     private final TenantRetentionPolicy retentionPolicy;
 
     /**
      * Runs nightly at 2 AM. Deletes audit logs older than the
      * per-tenant retention period.
+     * <p>
+     * No-op if this service does not provide an {@link AuditLogRepository}
+     * (i.e. it has no audit table). This allows {@code common} to be scanned
+     * by every service without requiring each one to define the repository.
      */
     @Scheduled(cron = "0 0 2 * * *")
     @Transactional
     public void cleanupExpiredAuditLogs() {
+        AuditLogRepository auditLogRepository = auditLogRepositoryProvider.getIfAvailable();
+        if (auditLogRepository == null) {
+            log.debug("AuditLogRepository not present in this service — skipping audit cleanup");
+            return;
+        }
+
         log.info("Starting audit log cleanup");
 
         List<UUID> orgIds = auditLogRepository.findDistinctOrgIds();
-
         int totalDeleted = 0;
 
         for (UUID orgId : orgIds) {

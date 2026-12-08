@@ -6,6 +6,7 @@ import java.util.UUID;
 
 @Data
 public class PropertyUpdateRequest {
+	 private String name; 
     private UUID propertyId;          // ✅ UUID
     private String addressLine1;
     private String addressLine2;

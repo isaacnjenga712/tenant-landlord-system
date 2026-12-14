@@ -36,7 +36,8 @@ spring:
         acks: all
         retries: 10
         max.in.flight.requests.per.connection: 5
-        spring.json.add.type.headers: false
+        # spring.json.add.type.headers removed — producer now stamps __TypeId__
+        # so any JsonDeserializer consumer can resolve the event class.
     consumer:
       group-id: ${SPRING_KAFKA_CONSUMER_GROUP_ID:maintenance-service-group}
 

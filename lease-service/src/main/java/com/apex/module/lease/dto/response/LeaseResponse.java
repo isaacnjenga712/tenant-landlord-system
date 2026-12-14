@@ -1,9 +1,6 @@
 package com.apex.module.lease.dto.response;
 
-
-
 import java.math.BigDecimal;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -12,6 +9,7 @@ import com.apex.module.lease.enums.LeaseStatus;
 
 public class LeaseResponse {
     private UUID id;
+    private UUID orgId;
     private UUID propertyId;
     private UUID tenantId;
     private UUID landlordId;
@@ -48,6 +46,10 @@ public class LeaseResponse {
     // Getters and setters
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
+
+    public UUID getOrgId() { return orgId; }
+    public void setOrgId(UUID orgId) { this.orgId = orgId; }
+
     public UUID getPropertyId() { return propertyId; }
     public void setPropertyId(UUID propertyId) { this.propertyId = propertyId; }
     public UUID getTenantId() { return tenantId; }

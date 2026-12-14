@@ -28,10 +28,10 @@ spring:
     out-of-order: false
   kafka:
     bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:kafka:29092}
+    # NOTE: listener container factory, concurrency, and ack-mode are configured
+    # in KafkaConfig.java (the @Bean takes precedence over these YAML values).
     listener:
       auto-startup: ${SPRING_KAFKA_LISTENER_AUTO_STARTUP:true}
-      ack-mode: manual_immediate
-      concurrency: 3
       missing-topics-fatal: false
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -41,9 +41,16 @@ spring:
         acks: all
         retries: 10
         max.in.flight.requests.per.connection: 5
-        spring.json.add.type.headers: false
+        # type headers restored to Spring default (producer stamps __TypeId__)
     consumer:
       group-id: ${SPRING_KAFKA_CONSUMER_GROUP_ID:property-service-group}
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # Consumers receive the raw JSON string and parse it explicitly with ObjectMapper.
+      # (No JsonDeserializer, no type-header coupling — see LeaseCreatedConsumer /
+      #  LeaseTerminatedConsumer.)
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
 
 eureka:
   client:

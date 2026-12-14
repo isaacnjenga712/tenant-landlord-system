@@ -37,7 +37,8 @@ spring:
         acks: all
         retries: 3
         enable.idempotence: true
-        spring.json.add.type.headers: false
+        # spring.json.add.type.headers removed — producer now stamps __TypeId__
+        # so any JsonDeserializer consumer can resolve the event class.
     consumer:
       group-id: ${SPRING_KAFKA_CONSUMER_GROUP_ID:notification-engine-group}
       auto-offset-reset: earliest

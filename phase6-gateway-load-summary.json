@@ -1,0 +1,28 @@
+{
+  "timestamp": "2026-12-10T06:59:54.382Z",
+  "config": {
+    "base": "http://localhost:8080",
+    "vus": 50,
+    "duration": "1m0s",
+    "propA": "599a805c-1604-4a1f-8ffe-f951e756f6db",
+    "propB": "3a26c757-050d-428c-8989-3adf63724c5a"
+  },
+  "checks": {
+    "total": 8146,
+    "passed": 8146,
+    "failed": 0,
+    "rate": 1
+  },
+  "http": {
+    "requests": 5408,
+    "failed_rate": 0.49537721893491127,
+    "duration_avg_ms": 551.0133677329866,
+    "duration_p95_ms": 282.04598999999996,
+    "duration_max_ms": 41348.3988,
+    "status_breakdown": {}
+  },
+  "isolation": {
+    "leaks": 0,
+    "pass": true
+  }
+}

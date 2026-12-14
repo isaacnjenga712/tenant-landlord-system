@@ -11,6 +11,7 @@ import java.util.UUID;
 public class PropertyResponse {
     private UUID id;
     private UUID propertyId;
+    private String name;           // ← ADDED
     private UUID landlordId;
     private String addressLine1;
     private String addressLine2;

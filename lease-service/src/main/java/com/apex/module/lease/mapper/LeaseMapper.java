@@ -25,6 +25,7 @@ public class LeaseMapper {
 	    public LeaseResponse toResponse(Lease lease) {
 	        LeaseResponse response = new LeaseResponse();
 	        response.setId(lease.getId());
+	        response.setOrgId(lease.getOrgId()); 
 	        response.setPropertyId(lease.getPropertyId());
 	        response.setTenantId(lease.getTenantId());
 	        response.setLandlordId(lease.getLandlordId());

@@ -21,9 +21,6 @@ import java.util.UUID;
 @Slf4j
 public class KafkaNotificationConsumer {
 
-    private static final UUID PLACEHOLDER_ORG =
-            UUID.fromString("00000000-0000-0000-0000-000000000001");
-
     private final ObjectMapper objectMapper;
     private final EventRouter router;
     private final ChannelDispatcher dispatcher;
@@ -59,8 +56,8 @@ public class KafkaNotificationConsumer {
 
             EventRouter.RoutedEvent routed = router.route(type, node);
 
-            // Resolve org: prefer event payload, fall back to recipient's preference,
-            // then placeholder.
+            // Resolve org: prefer event payload, fall back to recipient's preference.
+            // Fail CLOSED if neither yields an org — never write to a guessed org.
             UUID orgId = routed.getOrganizationId();
             if (orgId == null && routed.getTenantId() != null) {
                 orgId = preferenceRepository.findByPublicId(routed.getTenantId())
@@ -68,9 +65,10 @@ public class KafkaNotificationConsumer {
                         .orElse(null);
             }
             if (orgId == null) {
-                log.warn("No organizationId for event {} (tenant={}); using placeholder",
+                log.error("No organizationId for event {} (tenant={}) — dropping (fail-closed)",
                         type, routed.getTenantId());
-                orgId = PLACEHOLDER_ORG;
+                ack.acknowledge();
+                return;
             }
 
             log.info("Routed event: type={} org={} tenant={} landlord={}",

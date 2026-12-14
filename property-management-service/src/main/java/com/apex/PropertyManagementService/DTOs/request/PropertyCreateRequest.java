@@ -16,6 +16,7 @@ public class PropertyCreateRequest {
 
     private String addressLine1;
     private String addressLine2;
+    private String name;
     private String city;
     private String state;
     private String zipCode;

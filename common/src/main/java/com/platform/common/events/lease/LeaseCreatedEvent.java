@@ -15,6 +15,9 @@ import java.util.UUID;
 public class LeaseCreatedEvent implements Serializable {
     private static final long serialVersionUID = 1L;
 
+    /** Tenant (org) that owns this lease — set by the producer from lease.orgId. */
+    private UUID organizationId;
+
     private UUID leaseId;
     private UUID propertyId;
     private UUID tenantId;

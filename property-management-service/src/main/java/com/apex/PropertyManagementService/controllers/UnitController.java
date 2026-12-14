@@ -22,11 +22,12 @@ public class UnitController {
 
     @PostMapping
     public ResponseEntity<UnitResponse> createUnit(
-            @Valid @RequestBody UnitCreateRequest request) {
+            @Valid @RequestBody UnitCreateRequest request,
+            @RequestHeader(value = "X-Org-Id", required = false) String tenantHeader) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(unitService.createUnit(request, null));
+                .body(unitService.createUnit(request, tenantHeader));
     }
-
+    
     @GetMapping
     public ResponseEntity<List<UnitResponse>> getAllUnits() {
         return ResponseEntity.ok(unitService.getAllUnits());

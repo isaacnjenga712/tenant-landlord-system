@@ -1,11 +1,11 @@
 package com.apex.PropertyManagementService.consumer;
 
-import com.apex.PropertyManagementService.entity.Property;
 import com.apex.PropertyManagementService.entity.Unit;
 import com.apex.PropertyManagementService.entity.enums.PropertyStatus;
 import com.apex.PropertyManagementService.entity.enums.UnitStatus;
 import com.apex.PropertyManagementService.repository.PropertyRepository;
 import com.apex.PropertyManagementService.repository.UnitRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.platform.common.constants.KafkaTopics;
 import com.platform.common.events.lease.LeaseCreatedEvent;
 import lombok.RequiredArgsConstructor;
@@ -24,37 +24,57 @@ public class LeaseCreatedConsumer {
 
     private final PropertyRepository propertyRepository;
     private final UnitRepository unitRepository;
+    private final ObjectMapper objectMapper;
 
     @KafkaListener(topics = KafkaTopics.LEASE_CREATED, groupId = "property-group")
-    public void handleLeaseCreated(LeaseCreatedEvent event, Acknowledgment ack) {
-        log.info("Lease created for property: {}, tenant: {}", event.getPropertyId(), event.getTenantId());
+    public void handleLeaseCreated(String rawPayload, Acknowledgment ack) {
+        LeaseCreatedEvent event;
+        try {
+            event = objectMapper.readValue(rawPayload, LeaseCreatedEvent.class);
+        } catch (Exception e) {
+            log.error("Failed to deserialize LeaseCreatedEvent: {}", e.getMessage(), e);
+            ack.acknowledge();
+            return;
+        }
+
+        UUID propertyId = event.getPropertyId();
+        UUID orgId = event.getOrganizationId();
+
+        if (orgId == null) {
+            log.warn("LeaseCreatedEvent for property {} has no organizationId — skipping", propertyId);
+            ack.acknowledge();
+            return;
+        }
+
+        log.info("Lease created for property: {}, tenant: {}, org: {}",
+                propertyId, event.getTenantId(), orgId);
 
         try {
-            UUID propertyId = event.getPropertyId();
             UUID tenantId = event.getTenantId();
 
-            // Update property status
-            propertyRepository.findByPropertyId(propertyId)
+            // Update property status — org-scoped, by PK (id)
+            propertyRepository.findByIdAndOrgId(propertyId, orgId)
                     .ifPresentOrElse(
                             property -> {
                                 property.setStatus(PropertyStatus.OCCUPIED);
                                 propertyRepository.save(property);
-                                log.info("Property {} marked as OCCUPIED", propertyId);
+                                log.info("Property {} marked as OCCUPIED (org {})", propertyId, orgId);
                             },
-                            () -> log.warn("Property not found: {}", propertyId)
+                            () -> log.warn("Property {} not found in org {} — possible cross-org event",
+                                    propertyId, orgId)
                     );
 
-            // ✅ Handle list of units for the property
-            List<Unit> units = unitRepository.findByPropertyId(propertyId);
+            // Update units — org-scoped (unit.property_id is the property PK)
+            List<Unit> units = unitRepository.findByOrgIdAndPropertyId(orgId, propertyId);
             if (!units.isEmpty()) {
-                // For simplicity, update the first unit (or you could update all units)
                 Unit unit = units.get(0);
                 unit.setStatus(UnitStatus.OCCUPIED);
-                unit.setCurrentTenantId(tenantId.toString());
+                unit.setCurrentTenantId(tenantId != null ? tenantId.toString() : null);
                 unitRepository.save(unit);
-                log.info("Unit {} (property {}) marked as OCCUPIED by tenant {}", unit.getUnitNumber(), propertyId, tenantId);
+                log.info("Unit {} (property {}, org {}) marked as OCCUPIED by tenant {}",
+                        unit.getUnitNumber(), propertyId, orgId, tenantId);
             } else {
-                log.debug("No units found for propertyId: {}", propertyId);
+                log.debug("No units found for propertyId: {} org: {}", propertyId, orgId);
             }
 
             ack.acknowledge();

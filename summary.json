@@ -1,0 +1,14 @@
+{
+  "iterations": 2772,
+  "login_failures": 0,
+  "cross_tenant": {
+    "get_probes": 244,
+    "get_leaks": 0,
+    "write_probes": 129,
+    "write_leaks": 0,
+    "inconclusive": 0,
+    "isolation_pass": true,
+    "conclusive": true
+  },
+  "http_failure_rate": 0.04256021115143517
+}

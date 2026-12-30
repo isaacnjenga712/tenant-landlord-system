@@ -9,9 +9,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.*;
+import org.springframework.kafka.listener.ContainerProperties;
 import org.springframework.kafka.listener.DefaultErrorHandler;
-import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
-import org.springframework.kafka.support.serializer.JsonDeserializer;
 import org.springframework.kafka.support.serializer.JsonSerializer;
 import org.springframework.util.backoff.FixedBackOff;
 
@@ -27,12 +26,6 @@ public class KafkaConfig {
     @Value("${spring.kafka.consumer.group-id:property-service-group}")
     private String groupId;
 
-    @Value("${spring.kafka.consumer.properties.spring.json.type.mapping:}")
-    private String typeMapping;
-
-    @Value("${spring.kafka.consumer.properties.spring.json.trusted.packages:com.platform.common.events.*,com.apex.*}")
-    private String trustedPackages;
-
     // ---------- Producer ----------
     @Bean
     public ProducerFactory<String, Object> producerFactory() {
@@ -43,6 +36,7 @@ public class KafkaConfig {
         props.put(ProducerConfig.ACKS_CONFIG, "all");
         props.put(ProducerConfig.RETRIES_CONFIG, 3);
         props.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
+        // Type headers restored to Spring default (__TypeId__ emitted).
         return new DefaultKafkaProducerFactory<>(props);
     }
 
@@ -52,33 +46,30 @@ public class KafkaConfig {
     }
 
     // ---------- Consumer ----------
+    // Consumers receive the raw JSON String and parse it explicitly with ObjectMapper
+    // (see LeaseCreatedConsumer / LeaseTerminatedConsumer). No JsonDeserializer,
+    // no type-header coupling.
     @Bean
-    public ConsumerFactory<String, Object> consumerFactory() {
+    public ConsumerFactory<String, String> consumerFactory() {
         Map<String, Object> props = new HashMap<>();
         props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
         props.put(ConsumerConfig.GROUP_ID_CONFIG, groupId);
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
-
-        props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
-        props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
-        props.put(ErrorHandlingDeserializer.KEY_DESERIALIZER_CLASS, StringDeserializer.class);
-        props.put(ErrorHandlingDeserializer.VALUE_DESERIALIZER_CLASS, JsonDeserializer.class);
-
-        props.put(JsonDeserializer.TRUSTED_PACKAGES, trustedPackages);
-        props.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
-        if (typeMapping != null && !typeMapping.isBlank()) {
-            props.put(JsonDeserializer.TYPE_MAPPINGS, typeMapping);
-        }
+        props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         return new DefaultKafkaConsumerFactory<>(props);
     }
 
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, Object> kafkaListenerContainerFactory() {
-        ConcurrentKafkaListenerContainerFactory<String, Object> factory =
+    public ConcurrentKafkaListenerContainerFactory<String, String> kafkaListenerContainerFactory() {
+        ConcurrentKafkaListenerContainerFactory<String, String> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(consumerFactory());
         factory.setConcurrency(3);
+        // Required: listeners declare an Acknowledgment parameter and call ack.acknowledge().
+        // Without MANUAL_IMMEDIATE, the container uses BATCH mode and Acknowledgment is null.
+        factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL_IMMEDIATE);
         factory.setCommonErrorHandler(new DefaultErrorHandler(
                 new FixedBackOff(2000L, 3L)
         ));

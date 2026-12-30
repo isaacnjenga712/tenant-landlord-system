@@ -31,6 +31,9 @@ public class Property {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "landlord_id", nullable = false)
     private Landlord landlord;
+    
+    @Column(name = "name", nullable = false)
+    private String name;
 
     private String addressLine1;
     private String addressLine2;

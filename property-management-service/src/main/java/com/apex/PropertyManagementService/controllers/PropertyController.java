@@ -22,11 +22,13 @@ public class PropertyController {
 
     @PostMapping
     public ResponseEntity<PropertyResponse> createProperty(
-            @Valid @RequestBody PropertyCreateRequest request) {
+            @Valid @RequestBody PropertyCreateRequest request,
+            @RequestHeader(value = "X-Org-Id", required = false) String tenantHeader,
+            @RequestHeader(value = "X-User-Id", required = false) String userHeader) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(propertyService.createProperty(request, null, null));
+                .body(propertyService.createProperty(request, tenantHeader, userHeader));
     }
-
+    
     @GetMapping
     public ResponseEntity<List<PropertyResponse>> getAllProperties() {
         return ResponseEntity.ok(propertyService.getAllProperties());

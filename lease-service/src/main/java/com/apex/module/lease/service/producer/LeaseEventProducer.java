@@ -20,6 +20,7 @@ public class LeaseEventProducer {
 
     public void publishLeaseCreated(LeaseResponse lease) {
         LeaseCreatedEvent event = new LeaseCreatedEvent();
+        event.setOrganizationId(lease.getOrgId());
         event.setLeaseId(lease.getId());
         event.setPropertyId(lease.getPropertyId());
         event.setTenantId(lease.getTenantId());
@@ -30,12 +31,13 @@ public class LeaseEventProducer {
         event.setCorrelationId(UUID.randomUUID());
         event.setEventType("lease.lease.created");
         kafkaTemplate.send("lease.lease.created", lease.getId().toString(), event);
-        log.info("Published LeaseCreatedEvent for lease {}", lease.getId());
+        log.info("Published LeaseCreatedEvent for lease {} (org {})", lease.getId(), lease.getOrgId());
     }
 
     /** Approval — reuses LeaseCreatedEvent with a different eventType. */
     public void publishLeaseApproved(LeaseResponse lease) {
         LeaseCreatedEvent event = new LeaseCreatedEvent();
+        event.setOrganizationId(lease.getOrgId());
         event.setLeaseId(lease.getId());
         event.setPropertyId(lease.getPropertyId());
         event.setTenantId(lease.getTenantId());
@@ -46,11 +48,12 @@ public class LeaseEventProducer {
         event.setCorrelationId(UUID.randomUUID());
         event.setEventType("lease.lease.approved");
         kafkaTemplate.send("lease.lease.approved", lease.getId().toString(), event);
-        log.info("Published LeaseApprovedEvent for lease {}", lease.getId());
+        log.info("Published LeaseApprovedEvent for lease {} (org {})", lease.getId(), lease.getOrgId());
     }
 
     public void publishLeaseTerminated(LeaseResponse lease, LocalDate terminationDate, String reason) {
         LeaseTerminatedEvent event = new LeaseTerminatedEvent();
+        event.setOrganizationId(lease.getOrgId());
         event.setLeaseId(lease.getId());
         event.setPropertyId(lease.getPropertyId());
         event.setTenantId(lease.getTenantId());
@@ -60,7 +63,7 @@ public class LeaseEventProducer {
         event.setCorrelationId(UUID.randomUUID());
         event.setEventType("lease.lease.terminated");
         kafkaTemplate.send("lease.lease.terminated", lease.getId().toString(), event);
-        log.info("Published LeaseTerminatedEvent for lease {}", lease.getId());
+        log.info("Published LeaseTerminatedEvent for lease {} (org {})", lease.getId(), lease.getOrgId());
     }
 
     // ---- saga stubs (log-only) ----

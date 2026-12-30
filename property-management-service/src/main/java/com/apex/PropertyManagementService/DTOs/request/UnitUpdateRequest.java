@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 
 @Data
 public class UnitUpdateRequest {
-    private String unitNumber;
+    private String unitNumber; 
     private Integer bedrooms;
     private Integer bathrooms;
     private BigDecimal squareFeet;
